@@ -1,0 +1,18 @@
+version: "3.8"
+services:
+  runner:
+    build: .
+    image: pct_t1:latest
+    container_name: pct_t1_runner
+    working_dir: /workspace
+    environment:
+      - PYTHONPATH=/workspace/src
+    volumes:
+      - ./:/workspace
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - capabilities: ["gpu"]
+    command: ["python", "-m", "pct.cli.run_benchmark", "--device", "cuda", "--epochs", "50", "--steps_per_epoch", "200", "--T", "64", "--m", "8", "--k", "32", "--d", "64", "--logdir", "runs/T1/exp_learnedI_cuda"]
+

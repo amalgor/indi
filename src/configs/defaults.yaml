@@ -1,0 +1,28 @@
+seed: 1337
+device: cpu
+trainer:
+  epochs: 3
+  steps_per_epoch: 100
+  batch_size: 32
+model:
+  name: ssm
+  k: 32
+  m: 8
+renderer:
+  name: linear
+  d: 64
+attribution:
+  name: gate
+  alpha: 1.0
+availability:
+  name: ms_complexity
+loss:
+  lam1: 1.0
+  lam2: 0.5
+  lam3: 1.0
+  p: 2
+task:
+  name: T1
+  T: 64
+logging:
+  dir: runs/T1

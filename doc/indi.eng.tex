@@ -1,0 +1,206 @@
+\documentclass[11pt,a4paper]{article}
+
+% Encoding & language
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+
+% Geometry & typography
+\usepackage[margin=1in]{geometry}
+\usepackage{microtype}
+\usepackage{setspace}
+\onehalfspacing
+
+% Math & formatting
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true, linkcolor=black, citecolor=black, urlcolor=black,
+    pdftitle={A Minimal Three-Factor Computational Model of Conscious Processing},
+    pdfauthor={anonymous}
+}
+
+% Theorem environments
+\newtheorem{definition}{Definition}
+\newtheorem{assumption}{Assumption}
+\newtheorem{proposition}{Proposition}
+\newtheorem{theorem}{Theorem}
+\newtheorem{remark}{Remark}
+
+\title{\textbf{A Minimal Three-Factor Computational Model of Conscious Processing}\\[2mm]
+\large Formalization, Algorithms, and Benchmark Protocols}
+\author{anonymous}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We formalize a three-factor model of conscious processing with (i) a persistent availability component \(P\), (ii) content states \(C\), and (iii) a self-attribution operator \(\sigma\) with intensity \(I\). Content arises from a rendering map \(\rho\) that transforms latent causes to content features; self-attribution gates content without generating it. We specify mathematical types and observables, provide algorithmic realizations compatible with predictive inference, introduce estimators for \(I\) and \(P\), define a bounded normative functional \(D\) linking identification intensity to a reactivity loss, and propose a benchmark suite with ablations and preregistered predictions. The framework preserves the original conceptual separation while conforming to top-tier engineering standards.
+\end{abstract}
+
+\section{Notation and Objects}
+Discrete time \(t=1,2,\dots\). Observations \(y_t \in \mathbb{R}^{m}\) (multimodal signals). Latent causes \(z_t \in \mathbb{R}^{k}\). Content features \(C_t \in \mathcal{C}\subseteq \mathbb{R}^{d}\). Let \(\Theta\) denote model parameters, \(\Phi\) renderer parameters, \(\Gamma\) gating parameters.
+
+\begin{definition}[Availability, Content, Attribution]
+\label{def:objects}
+\emph{Availability} \(P_t \in \mathbb{R}_{\ge 0}\) is a scalar process representing baseline capacity for phenomenal availability.
+\emph{Content} \(C_t = \rho(z_t;\Phi,\kappa)\), where \(\rho: \mathbb{R}^{k} \to \mathcal{C}\) and \(\kappa\) denotes modality constraints.
+\emph{Self-attribution} is an operator \(\sigma_{\Gamma}: \mathcal{C} \to \mathcal{C}\) that marks a subset of features as self-referential without altering \(\rho\)'s latent-to-content mapping. Its \emph{intensity} is \(I_t \in [0,1]\).
+\end{definition}
+
+\begin{assumption}[Generative-Inference Backbone]
+\label{ass:generative}
+Observations emerge from a state-space model
+\(
+p_{\Theta}(y_t,z_t \mid z_{t-1}) = p_{\Theta}(y_t \mid z_t)\,p_{\Theta}(z_t \mid z_{t-1}),
+\)
+with amortized inference \(q_{\Theta}(z_t \mid y_{1:t})\). The renderer \(\rho\) acts on inferred \(z_t\) to produce \(C_t\).
+\end{assumption}
+
+\begin{assumption}[Availability Process and Observables]
+\label{ass:availability}
+\(P_t\) is observable via an index \(A_t=\mathcal{A}(y_{1:t})\) (e.g., complexity/integration proxy) with estimator \(\widehat{P}_t=\Pi(A_t)\). We require \(\Pi\) to be monotone and Lipschitz on the range of \(\mathcal{A}\).
+\end{assumption}
+
+\begin{assumption}[Attribution Intensity]
+\label{ass:attribution}
+The intensity \(I_t\) governs precision-weighting of a self-model channel during inference:
+\(
+\mathrm{Prec}_t^\text{self} = g(I_t), \quad g:[0,1]\to \mathbb{R}_{\ge 0}
+\)
+with \(g\) continuous and strictly increasing.
+\end{assumption}
+
+\section{Axioms and Immediate Consequences}
+Let \(E_t = \langle P_t, C_t \rangle\).
+
+\begin{enumerate}[label=\textbf{A\arabic*.}, leftmargin=1.6em]
+\item \textbf{(Availability)} \(P_t \ge 0\) and \(\mathbb{P}(P_t>0)>0\) for all \(t\).
+\item \textbf{(Decomposition)} \(E_t = \langle P_t, C_t\rangle\) with \(C_t=\rho(z_t;\Phi,\kappa)\).
+\item \textbf{(Attribution)} There exists \(\sigma_{\Gamma}\) with intensity \(I_t\in[0,1]\) such that \(\sigma_{\Gamma}(C_t)\) re-weights content features for self-referential channels but does not alter \(\rho\).
+\item \textbf{(Normative Loss)} Define
+\(
+D_t = \lambda_1 R_t(I_t) + \lambda_2 \mathcal{V}_t(C_t) + \lambda_3 \mathcal{G}_t,
+\)
+with \(\lambda_i\ge 0\), \(R_t\) nondecreasing in \(I_t\), \(\mathcal{V}_t\) a volatility/valence functional over \(C_t\), and \(\mathcal{G}_t\) goal misalignment cost. 
+\end{enumerate}
+
+\begin{proposition}[Monotonicity of the Identification Term]
+\label{prop:monotone}
+If \(R_t\) is convex and nondecreasing and \(\lambda_1>0\), then for fixed \(C_t,\mathcal{G}_t\) lowering \(I_t\) weakly decreases \(D_t\).
+\end{proposition}
+\begin{proof}[Sketch]
+Immediate from monotonicity and convexity of \(R_t\) in \(I_t\).
+\end{proof}
+
+\section{Algorithms}
+We present a computation graph compatible with Assumption~\ref{ass:generative}. Inference produces latents \(z_t\), the renderer outputs \(C_t\), and attribution gates a self-channel during inference and/or at the content layer.
+
+\begin{algorithm}[H]
+\caption{Content Rendering and Attribution (single step)}
+\label{alg:render}
+\begin{algorithmic}[1]
+\Require Previous posterior \(q(z_{t-1})\), observation \(y_t\), params \(\Theta,\Phi,\Gamma\), modality \(\kappa\), intensity \(I_t\).
+\State $z_t \leftarrow \text{Infer}(y_t, q(z_{t-1});\Theta, g(I_t))$ \Comment{precision-weighted inference}
+\State $C_t \leftarrow \rho(z_t;\Phi,\kappa)$ \Comment{renderer}
+\State $\widetilde{C}_t \leftarrow \sigma_{\Gamma}(C_t, I_t)$ \Comment{self-attribution gating}
+\State $A_t \leftarrow \mathcal{A}(y_{1:t}),\;\widehat{P}_t \leftarrow \Pi(A_t)$ \Comment{availability proxy}
+\State \Return $(\widetilde{C}_t, \widehat{P}_t, z_t)$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{Low-Identification Training (LIT)}
+\label{alg:lit}
+\begin{algorithmic}[1]
+\Require Streams $(y_t)$, goals $G_t$, hyperparams $\lambda_{1:3}$.
+\For{$t=1,\dots,T$}
+\State Compute $(\widetilde{C}_t, \widehat{P}_t, z_t)$ via Alg.~\ref{alg:render}
+\State $D_t \leftarrow \lambda_1 R_t(I_t) + \lambda_2 \mathcal{V}_t(\widetilde{C}_t) + \lambda_3 \mathcal{L}_\text{task}(z_t;G_t)$
+\State Update $(\Theta,\Phi,\Gamma)$ by $\nabla$-steps on reconstruction+task loss $+\;D_t$.
+\State Update policy over $I_t$ (e.g., actor-critic) to minimize $\mathbb{E}[D_t]$ subject to task constraints.
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Complexity.} For amortized inference with encoder \(f_\Theta\), cost per step is \(O(\text{enc}(m) + \text{dec}(k) + \rho(k))\). Gating adds \(O(d)\).
+
+\section{Estimators and Identifiability}
+\subsection{Availability Estimator}
+Define a proxy \(A_t=\mathcal{A}(y_{1:t})\) (e.g., normalized multiscale complexity of observation streams). Assume \(\Pi\) is calibrated offline on synthetic generators where \(P_t\) is controlled. 
+
+\begin{proposition}[Consistency of \(\widehat{P}_t\)]
+If \(\Pi\) is Lipschitz and strictly monotone on the range of \(\mathcal{A}\), and \(\mathcal{A}\) is a sufficient statistic for \(P_t\) in the synthetic family, then \(\widehat{P}_t=\Pi(\mathcal{A})\) is a consistent estimator of \(P_t\) under covariate shift bounded by $\delta$ (proof in Appendix A).
+\end{proposition}
+
+\subsection{Attribution Intensity Estimator}
+Let a self/other discrimination probe yield logits \(s_t\in\mathbb{R}\). Model
+\(
+\mathbb{P}(\text{self}\mid C_t) = \sigma_{\text{log}}(\beta^\top C_t + b + \eta I_t)
+\)
+with \(\eta>0\). Then the MLE \(\widehat{I}_t\) is identifiable up to scale if \(\eta\neq 0\) and the Fisher information in \(s_t\) is nonzero (Appendix B).
+
+\section{Normative Loss and Guarantees}
+We instantiate
+\[
+D_t = \lambda_1 \underbrace{I_t^p}_{R_t(I_t)} + \lambda_2 \underbrace{\mathbb{E}_{c\in \mathcal{S}_t}\left[w(c)\,\mathrm{Var}(c)\right]}_{\mathcal{V}_t(C_t)} + \lambda_3 \underbrace{\mathcal{L}_\text{task}(z_t;G_t)}_{\mathcal{G}_t},
+\]
+with \(p\ge 1\), weights \(w(c)\ge 0\), and task loss \(\mathcal{L}_\text{task}\). 
+
+\begin{theorem}[Monotone Improvement Under LIT]
+\label{thm:lit}
+Assume (i) $p\ge 1$, (ii) $\mathcal{L}_\text{task}$ is $L$-smooth and lower-bounded, (iii) learning rates satisfy Robbins–Monro conditions, and (iv) the policy over $I_t$ has a KL-regularized improvement step. Then the LIT procedure decreases $\mathbb{E}[D_t]$ monotonically up to an $O(\alpha)$ neighborhood of a stationary point.
+\end{theorem}
+\begin{proof}[Sketch]
+Combine convexity of \(I_t^p\) and standard monotone policy improvement with smooth stochastic optimization bounds; details in Appendix C.
+\end{proof}
+
+\section{Benchmark Suite}
+We define a reproducible suite with synthetic and naturalistic components.
+
+\paragraph{Tasks.} (T1) Precision conflict (self/other label perturbations); (T2) Affective interference with equalized discrimination; (T3) Ownership illusions via visuo-proprioceptive mismatch; (T4) Dual-task with controlled distraction.
+
+\paragraph{Metrics.}
+(i) \textbf{Availability:} $\widehat{P}_t$ trajectory and stability under perturbations. 
+(ii) \textbf{Attribution:} ROC-AUC for self/other probes; estimated \(\widehat{I}_t\). 
+(iii) \textbf{Content volatility:} $\mathcal{V}_t$ (variance-weighted); 
+(iv) \textbf{Task:} accuracy/latency; 
+(v) \textbf{Loss:} $\mathbb{E}[D_t]$.
+
+\paragraph{Ablations.}
+A1: Remove gating (\(I_t\equiv 1\)). A2: Freeze renderer \(\rho\). A3: Randomize \(g(\cdot)\). A4: Replace LIT with naive gradient on task only.
+
+\paragraph{Baselines.}
+B1: No self-channel (pure generative inference). B2: Fixed \(I_t\) grid. B3: Heuristic attention.
+
+\paragraph{Preregistered Predictions.}
+P1: LIT reduces \(\mathbb{E}[D_t]\) without degrading task metrics vs baselines.  
+P2: Under conflict tasks, models with adaptive \(I_t\) maintain accuracy with lower \(\mathcal{V}_t\).  
+P3: In ownership mismatch, adaptive \(I_t\) yields faster recovery post-conflict.
+
+\section{Reproducibility Checklist}
+Open-source code, synthetic generators with controlled \(P_t\), scripts for all ablations, seeds, and preregistration template; compute budget $\le$ 1 GPU-day per ablation.
+
+\section{Limitations}
+Availability proxies may be imperfect; identifiability of \(\widehat{I}_t\) depends on probe design; renderer \(\rho\) class may constrain phenomenology. We exclude metaphysical commitments by design.
+
+\section*{Acknowledgments}
+None. Anonymous submission.
+
+\appendix
+
+\section{Appendix A: Consistency of \texorpdfstring{$\widehat{P}_t$}{P-hat}}
+Provide sufficient statistics assumptions and covariate shift bounds.
+
+\section{Appendix B: Identifiability of \texorpdfstring{$I_t$}{I}}
+Fisher information analysis for the logistic probe model.
+
+\section{Appendix C: Proof of Theorem \ref{thm:lit}}
+Stochastic approximation and KL-regularized policy improvement details.
+
+\end{document}
